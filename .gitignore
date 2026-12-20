@@ -1,0 +1,7 @@
+runs/
+.venv/
+codemode-env/
+__pycache__/
+.env
+*.pyc
+.DS_Store

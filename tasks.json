@@ -1,0 +1,48 @@
+{
+  "_about": "Prompts sent to the model, with reference answers fetched directly from the GlobalPulse MCP server on 2026-12-20. 'check' holds regexes that must ALL match the final answer for the auto-check to pass; an empty list means check by hand.",
+  "T1": {
+    "prompt": "What was India's GDP growth rate (annual %) in 2023? Use the World Bank tool.",
+    "reference": "7.32%",
+    "check": [
+      "7\\.32"
+    ]
+  },
+  "T2": {
+    "prompt": "Rank India, United States, China, Germany, Japan, Brazil, United Kingdom and Indonesia by average annual GDP growth (indicator NY.GDP.MKTP.KD.ZG) for 2014-2024. Give the ranked list with averages, and name the most volatile country.",
+    "reference": "India 6.10, China 5.94, Indonesia 4.29, United States 2.51, United Kingdom 1.66, Germany 1.12, Brazil 0.83, Japan 0.60. Most volatile: United Kingdom (population std dev 4.30).",
+    "check": [
+      "6\\.10?",
+      "5\\.94",
+      "0\\.60?"
+    ]
+  },
+  "T3": {
+    "prompt": "For India, Pakistan, Bangladesh, Sri Lanka and Nepal: get the latest annual inflation (FP.CPI.TOTL.ZG) and count GDACS disasters in the last 5 years. Rank the 5 countries by a simple risk view (high inflation + many disasters = higher risk).",
+    "reference": "Not computed; check by hand. Note: GDACS country search is fuzzy (an 'India' query also returns 'Southwest Indian Ridge' events).",
+    "check": []
+  },
+  "T4": {
+    "prompt": "Using daily historical weather for Hyderabad, India (lat 17.385, lon 78.4867), 2024-01-01 to 2024-12-31, how many days had a maximum temperature above 40°C? Also give the hottest day and its temperature.",
+    "reference": "8 days; hottest 41.7°C on 2024-05-04",
+    "check": [
+      "(?<![\\d.])8(?![\\d.])",
+      "41\\.7"
+    ]
+  },
+  "L5": {
+    "prompt": "Hyderabad, India (lat 17.385, lon 78.4867): for each calendar year 2020-2024, count the days with maximum temperature above 40°C. Make one historical-weather call per calendar year with response_format json. Give the count per year, the 5-year total, and the hottest day with its temperature.",
+    "reference": "2020-2023: 0 each; 2024: 8; total 8; hottest 41.7°C on 2024-05-04",
+    "check": [
+      "(?<![\\d.])8(?![\\d.])",
+      "41\\.7"
+    ]
+  },
+  "L10": {
+    "prompt": "Hyderabad, India (lat 17.385, lon 78.4867): for each calendar year 2015-2024, count the days with maximum temperature above 40°C. Make one historical-weather call per calendar year with response_format json. Give the count per year, the 10-year total, and the hottest day with its temperature.",
+    "reference": "2015: 7, 2016: 12, 2017: 9, 2018: 0, 2019: 5, 2020-2023: 0, 2024: 8; total 41; hottest 41.7°C on 2024-05-04",
+    "check": [
+      "(?<![\\d.])41(?![\\d.])",
+      "41\\.7"
+    ]
+  }
+}

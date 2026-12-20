@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d">
+  <title id="t">Where the tool results go</title>
+  <desc id="d">Plain tool calling: the model calls MCP tools, and every raw result, for example ten years of daily weather, goes back into the model's context, so cost grows with the data. Code Mode: the model writes one script, a sandbox runs it and calls the MCP tools, filters the raw data, and only the short answer returns to the model, so cost stays nearly flat. Prompt caching in both modes makes the tool definitions cheap to resend.</desc>
+  <style>
+    .t { font: 700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1F1F1F; }
+    .n { font: 600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1F1F1F; }
+    .c { font: 400 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5A5A5A; }
+    .cb { font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #2B6FD6; }
+    .cg { font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8A6A00; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A7A72"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2B6FD6"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B9B8AE"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="470" rx="18" fill="#F7F7F4"/>
+
+  <!-- Plain lane -->
+  <text class="t" x="48" y="58">Plain tool calling</text>
+  <text class="c" x="48" y="82">Every raw result passes through the model. Cost grows with the data.</text>
+  <rect x="48" y="104" width="220" height="80" rx="12" fill="#FFFFFF" stroke="#CFCFC8"/>
+  <text class="n" x="158" y="140" text-anchor="middle">Model</text>
+  <text class="c" x="158" y="162" text-anchor="middle">reads all of it</text>
+  <rect x="560" y="104" width="220" height="80" rx="12" fill="#FFFFFF" stroke="#CFCFC8"/>
+  <text class="n" x="670" y="140" text-anchor="middle">MCP server</text>
+  <text class="c" x="670" y="162" text-anchor="middle">10 calls</text>
+  <line x1="272" y1="126" x2="556" y2="126" stroke="#7A7A72" stroke-width="2" marker-end="url(#a)"/>
+  <text class="c" x="414" y="118" text-anchor="middle">tool call × 10</text>
+  <line x1="556" y1="164" x2="290" y2="164" stroke="#B9B8AE" stroke-width="10" marker-end="url(#ag)"/>
+  <text class="c" x="414" y="200" text-anchor="middle">~80k tokens of raw results into context</text>
+  <rect x="880" y="104" width="272" height="80" rx="12" fill="#EDEDE8"/>
+  <text class="n" x="1016" y="138" text-anchor="middle">$0.32 a run</text>
+  <text class="c" x="1016" y="162" text-anchor="middle">and an empty answer, twice</text>
+
+  <line x1="48" y1="236" x2="1152" y2="236" stroke="#E0E0DA"/>
+
+  <!-- Code lane -->
+  <text class="t" x="48" y="282">Code Mode</text>
+  <text class="c" x="48" y="306">The model writes one script. Raw data stays in the sandbox. Only the answer comes back.</text>
+  <rect x="48" y="330" width="220" height="80" rx="12" fill="#FFFFFF" stroke="#2B6FD6" stroke-width="2"/>
+  <text class="n" x="158" y="366" text-anchor="middle">Model</text>
+  <text class="c" x="158" y="388" text-anchor="middle">reads the answer</text>
+  <rect x="320" y="330" width="180" height="80" rx="12" fill="#FFFFFF" stroke="#CFCFC8"/>
+  <text class="n" x="410" y="366" text-anchor="middle">Sandbox</text>
+  <text class="c" x="410" y="388" text-anchor="middle">runs the script</text>
+  <rect x="560" y="330" width="220" height="80" rx="12" fill="#FFFFFF" stroke="#CFCFC8"/>
+  <text class="n" x="670" y="366" text-anchor="middle">MCP server</text>
+  <text class="c" x="670" y="388" text-anchor="middle">same 10 calls</text>
+  <line x1="272" y1="352" x2="316" y2="352" stroke="#7A7A72" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="504" y1="352" x2="556" y2="352" stroke="#7A7A72" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="556" y1="392" x2="516" y2="392" stroke="#B9B8AE" stroke-width="10" marker-end="url(#ag)"/>
+  <line x1="316" y1="392" x2="272" y2="392" stroke="#2B6FD6" stroke-width="2" marker-end="url(#ab)"/>
+  <text class="cb" x="294" y="432" text-anchor="middle">~1k-token answer</text>
+  <text class="c" x="530" y="432" text-anchor="middle">raw data</text>
+  <rect x="880" y="330" width="272" height="80" rx="12" fill="#E4EDFB"/>
+  <text class="n" x="1016" y="364" text-anchor="middle">$0.056 a run with caching</text>
+  <text class="cb" x="1016" y="388" text-anchor="middle">correct: 41 days</text>
+</svg>
