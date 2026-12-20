@@ -22,7 +22,8 @@ def check(cond, msg):
 src = open(os.path.join(ROOT, "codemode_test.py")).read()
 ast.parse(src)
 import codemode_test as c  # noqa: E402  (requests and anthropic are installed in CI)
-check(c.MODES == ("plain", "cached", "code", "codecached"), "MODES changed")
+check(c.MODES == ("plain", "cached", "code", "codecached", "selfcode"), "MODES changed")
+check(callable(c.run_selfcode) and callable(c.summary), "missing selfcode runner or summary")
 check(set(c.PRICES) == set(c.MODELS), "every model needs a price")
 
 # 2-3. tasks
@@ -42,8 +43,10 @@ for tid, t in tasks.items():
         check(c.auto_check("", t["check"]) == "empty", f"{tid}: empty answer not reported as empty")
 
 # 4. results
-path = os.path.join(ROOT, "results", "2026-12-20-runs.csv")
-rows = list(csv.DictReader(open(path)))
+import glob
+rows = []
+for path in sorted(glob.glob(os.path.join(ROOT, "results", "*.csv"))):
+    rows += list(csv.DictReader(open(path)))
 need = {"model", "task", "mode", "rep", "cost_usd", "input_tokens", "output_tokens",
         "cache_read_tokens", "tool_calls", "tool_errors", "answer"}
 check(need <= set(rows[0]), f"results CSV missing columns: {need - set(rows[0])}")
@@ -51,7 +54,7 @@ for r in rows:
     check(r["mode"] in c.MODES, f"unknown mode {r['mode']}")
     check(r["task"] in tasks, f"unknown task {r['task']}")
     check(0 < float(r["cost_usd"]) < 1, f"odd cost {r['cost_usd']}")
-    check(r["answer"] in {"correct", "empty", "wrong", "not_checked"}, f"odd answer label {r['answer']}")
+    check(r["answer"] in {"correct", "empty", "wrong", "fail", "pass", "manual", "not_checked"}, f"odd answer label {r['answer']}")
 
 # 5. secrets
 key_pattern = re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}")

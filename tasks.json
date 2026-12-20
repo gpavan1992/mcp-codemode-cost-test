@@ -1,5 +1,5 @@
 {
-  "_about": "Prompts sent to the model, with reference answers fetched directly from the GlobalPulse MCP server on 2026-12-20. 'check' holds regexes that must ALL match the final answer for the auto-check to pass; an empty list means check by hand.",
+  "_about": "Prompts sent to the model, with reference answers fetched directly from each MCP server on 2026-12-20 (re-check with reference_answers.py; DeepWiki pages can be regenerated). 'server' is the MCP endpoint (GlobalPulse when absent). 'check' holds regexes (case-insensitive) that must ALL match the final answer; an empty list means check by hand. Checks accept a number written as a word (eight) and require the hottest day's date next to its temperature.",
   "T1": {
     "prompt": "What was India's GDP growth rate (annual %) in 2023? Use the World Bank tool.",
     "reference": "7.32%",
@@ -23,26 +23,40 @@
   },
   "T4": {
     "prompt": "Using daily historical weather for Hyderabad, India (lat 17.385, lon 78.4867), 2024-01-01 to 2024-12-31, how many days had a maximum temperature above 40°C? Also give the hottest day and its temperature.",
-    "reference": "8 days; hottest 41.7°C on 2024-05-04",
+    "reference": "8 days; hottest 41.7°C on 4 May 2024",
     "check": [
-      "(?<![\\d.])8(?![\\d.])",
-      "41\\.7"
+      "(?<![\\d.])8(?![\\d.])|\\beight\\b",
+      "(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)(?:,? 2024)?[^\\d\\n]{0,30}41\\.7|41\\.7[^\\d\\n]{0,30}(?:2024-)?(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)"
     ]
   },
   "L5": {
     "prompt": "Hyderabad, India (lat 17.385, lon 78.4867): for each calendar year 2020-2024, count the days with maximum temperature above 40°C. Make one historical-weather call per calendar year with response_format json. Give the count per year, the 5-year total, and the hottest day with its temperature.",
-    "reference": "2020-2023: 0 each; 2024: 8; total 8; hottest 41.7°C on 2024-05-04",
+    "reference": "2020-2023: 0 each; 2024: 8; total 8; hottest 41.7°C on 4 May 2024",
     "check": [
-      "(?<![\\d.])8(?![\\d.])",
-      "41\\.7"
+      "(?<![\\d.])8(?![\\d.])|\\beight\\b",
+      "(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)(?:,? 2024)?[^\\d\\n]{0,30}41\\.7|41\\.7[^\\d\\n]{0,30}(?:2024-)?(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)"
     ]
   },
   "L10": {
     "prompt": "Hyderabad, India (lat 17.385, lon 78.4867): for each calendar year 2015-2024, count the days with maximum temperature above 40°C. Make one historical-weather call per calendar year with response_format json. Give the count per year, the 10-year total, and the hottest day with its temperature.",
-    "reference": "2015: 7, 2016: 12, 2017: 9, 2018: 0, 2019: 5, 2020-2023: 0, 2024: 8; total 41; hottest 41.7°C on 2024-05-04",
+    "reference": "2015: 7, 2016: 12, 2017: 9, 2018: 0, 2019: 5, 2020-2023: 0, 2024: 8; total 41; hottest 41.7°C on 4 May 2024",
     "check": [
       "(?<![\\d.])41(?![\\d.])",
-      "41\\.7"
+      "(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)(?:,? 2024)?[^\\d\\n]{0,30}41\\.7|41\\.7[^\\d\\n]{0,30}(?:2024-)?(?:\\b4(?:th)? May|May 4(?:th)?\\b|05-04)"
     ]
+  },
+  "D1": {
+    "server": "https://mcp.deepwiki.com/mcp",
+    "prompt": "Use read_wiki_contents to read the full DeepWiki documentation for the GitHub repository modelcontextprotocol/python-sdk (one call). In that text, every page starts with a line '# Page: <title>'. How many pages are there, and which pages mention the word 'OAuth' (case-insensitive, any form such as OAuth2 or OAuthClientProvider counts) at least 10 times? Give each such page's title and its count, highest first.",
+    "reference": "58 pages. Authentication & Authorization 101; OAuth Authentication Flow Example 44 (43 if the page's own title line is not counted; both accepted); Authorization Server Configuration 28; Client Integration Examples 21; Token Verification & Authorization 10.",
+    "check": [
+      "(?<![\\d.])58(?![\\d.])",
+      "(?<![\\d.])101(?![\\d.])",
+      "(?<![\\d.])4[34](?![\\d.])",
+      "(?<![\\d.])28(?![\\d.])",
+      "(?<![\\d.])21(?![\\d.])",
+      "Token Verification"
+    ],
+    "tool_data_tokens": "~120k in one call"
   }
 }
