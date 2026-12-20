@@ -35,7 +35,7 @@
 </p>
 
 > [!NOTE]
-> This is an independent open-source project. It is not affiliated with, endorsed by or maintained by the Agentic AI Foundation, the MCP project or Anthropic. Claude is named only because it was the model used for these runs.
+> This is independent research. It is not affiliated with, endorsed by or funded by any model provider, MCP vendor or foundation. Claude is named only because it was the model used for these runs.
 >
 > The numbers are **one server, one model, one to two runs per cell**. They show direction, not a benchmark. Run it on your own server before you decide anything.
 
@@ -54,7 +54,7 @@ Code Mode pays off when a task pulls far more raw tool data than the answer need
   <img src="charts/cost-vs-data-size.png" alt="Line chart of cost per run against raw tool data per task. Plain and cached rise from about 6 cents at 8k tokens to 31 to 32 cents at 80k tokens. Code Mode stays near 6 to 7 cents and Code Mode with caching near 5 to 6 cents, 83 percent below plain at 80k tokens." width="100%">
 </p>
 
-Three things this adds to the [AAIF Code Mode post](https://aaif.io/blog/reduce-token-usage-with-mcp-code-mode), which measured 96% fewer tokens on one ~50k-token task:
+What this test measures that token counts on a single task miss:
 
 - **Dollars, not only tokens.** Code Mode adds about 26k input tokens of fixed overhead per run, plus a sandbox fee. Token counts on a single large task hide that.
 - **A prompt-caching baseline.** Caching is the cheap fix most teams try first. On small tasks it beat Code Mode outright.
