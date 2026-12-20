@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="t d">
   <title id="t">MCP Code Mode cost test</title>
-  <desc id="d">Cost per run as raw tool data grows from 8k to 80k tokens. Plain tool calling rises from about 6 cents to 32 cents. Code Mode with prompt caching stays near 5 to 6 cents, 83 percent cheaper at 80k tokens. The break-even is around 8k tokens of tool data per task.</desc>
+  <desc id="d">Cost per run as raw tool data grows from 8k to 80k tokens. Plain tool calling rises from about 6 cents to 32 cents. Code Mode with prompt caching stays near 5 to 6 cents, 83 percent cheaper at 80k tokens. Prompt caching alone is cheapest at about 8k; Code Mode with caching from about 40k.</desc>
   <style>
     .h { font: 700 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1F1F1F; }
     .s { font: 400 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #4A4A4A; }
@@ -19,7 +19,7 @@
   <text class="s" x="60" y="274">against a prompt-caching baseline.</text>
   <text class="big" x="60" y="362">−83%</text>
   <text class="s" x="284" y="336">at ~80k tokens of tool data.</text>
-  <text class="s" x="284" y="364">Break-even near 8k.</text>
+  <text class="s" x="284" y="364">Caching wins at ~8k.</text>
 
   <!-- chart -->
   <g>
@@ -33,8 +33,8 @@
     <text class="ax" x="880" y="376" text-anchor="middle">40k</text>
     <text class="ax" x="1100" y="376" text-anchor="middle">80k tokens of tool data</text>
 
-    <line x1="704" y1="96" x2="704" y2="350" stroke="#9A9A92" stroke-dasharray="4 4"/>
-    <text class="l" x="712" y="110">break-even</text>
+    <rect x="704" y="96" width="176" height="254" fill="#E9EFF9" opacity="0.6"/>
+    <text class="l" x="712" y="110">crossover</text>
 
     <polyline points="704,305.5 880,234.3 1100,127.8" fill="none" stroke="#B9B8AE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="520" stroke-dashoffset="0">
       <animate attributeName="stroke-dashoffset" from="520" to="0" dur="1.6s" begin="0.2s" fill="freeze"/>

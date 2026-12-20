@@ -1,8 +1,13 @@
 # Changelog
 
+## v0.2.1
+
+- Corrected claims after a technical review: crossover between ~8k and ~40k (not a break-even at 8k); API Code Mode adds ~4–8k input tokens, not 26k; self-hosted lead is mostly the estimated sandbox fee; data sizes marked as estimates; self-hosted security notes now state that only the network is blocked, on macOS only.
+- `answers.md`: headers show regraded checks; six D1 Haiku Code Mode answers noted as not saved.
+
 ## v0.2.0 (2026-12-20)
 
-- **Self-hosted Code Mode** (`selfcode`): one `run_python` tool, model-written Python run in a locked-down local subprocess, MCP calls brokered over stdin/stdout. Works with any tool-calling model; no sandbox fee.
+- **Self-hosted Code Mode** (`selfcode`): one `run_python` tool, model-written Python run in a local subprocess (network blocked on macOS only), MCP calls brokered over stdin/stdout. Tested with Claude only; no sandbox fee.
 - **MCP sessions**: `initialize` handshake and `Mcp-Session-Id`, with fallback to stateless servers.
 - **Cost per correct answer** in every session summary.
 - **Second server**: DeepWiki (task D1, one ~120k-token document per call), with a `server` field per task.

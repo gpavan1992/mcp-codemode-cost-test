@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Does Code Mode save money? Measured in billed dollars against a prompt-caching baseline. As raw tool data grows from 8k to 80k tokens per task, plain tool calling rises from about 6 cents to 32 cents a run, while Code Mode with caching stays near 5 to 6 cents: 83 percent cheaper at 80k tokens. Break-even is near 8k tokens." width="100%">
+  <img src="assets/readme/hero.svg" alt="Does Code Mode save money? Measured in billed dollars against a prompt-caching baseline. As raw tool data grows from 8k to 80k tokens per task, plain tool calling rises from about 6 cents to 32 cents a run, while Code Mode with caching stays near 5 to 6 cents: 83 percent cheaper at 80k tokens. Prompt caching alone is cheapest at about 8k; Code Mode with caching from about 40k." width="100%">
 </p>
 
 <p align="center">
@@ -45,11 +45,11 @@
 
 | Raw tool data per task | Cheapest per correct answer | Plain tool calling |
 |---|---|---|
-| ~1k–8k tokens | Prompt caching or self-hosted Code Mode | Close to the others |
-| ~40k–80k tokens | Self-hosted Code Mode, then Code + cached | Up to 6x more per run, often wrong or empty |
-| ~120k tokens (one document) | Self-hosted Code Mode ($0.0012) | No answer in any run ($0.14 each) |
+| ~1k–8k tokens (estimated) | Self-hosted Code Mode; of the API options, prompt caching (Code + cached only on the 8-call task) | Close to the others |
+| ~40k–80k tokens (estimated) | Self-hosted Code Mode, then Code + cached | 1.5–18x more per run; often wrong or empty on Haiku |
+| ~120k tokens, estimated (one document) | Self-hosted Code Mode ($0.0012) | No answer in any run ($0.14 each) |
 
-Valid Code Mode runs correct: **55 of 55**. Plain (Haiku): **7 of 15**. Cached (Haiku): **9 of 12**. Full tables in [Results](#results).
+Valid Code Mode runs correct (three variants pooled): **55 of 55**. Plain (Haiku): **7 of 15**. Cached (Haiku): **9 of 12**. Full tables in [Results](#results). The crossover where Code + cached beats caching sits between ~8k and ~40k; no task was run in between. Self-hosted's lead is mostly the API's estimated ~$0.004 sandbox fee: on tokens alone it is 1.2–1.7x cheaper than Code + cached on Haiku.
 
 <p align="center">
   <img src="charts/cost-vs-data-size.png" alt="Line chart of cost per run against raw tool data per task, Claude Sonnet 5.5. Plain and cached rise from about 6 cents at 8k tokens to 31 to 32 cents at 80k tokens. Code Mode stays near 6 to 7 cents and Code Mode with caching near 5 to 6 cents, 83 percent below plain at 80k tokens." width="100%">
@@ -134,9 +134,9 @@ Debug on Haiku first. It is about 20x cheaper than Sonnet. Haiku 5.5 bills promp
 |---|---|
 | `plain` | Every result goes into the model's context |
 | `cached` | Same as plain, with prompt caching on the tool definitions |
-| `code` | Code Mode via the Claude API's [programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling): the model writes Python, Anthropic's sandbox runs it and calls the MCP tools, and only the output returns |
+| `code` | Code Mode via the Claude API's [programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling): the model writes Python, Anthropic's sandbox runs it, each tool call returns to this client, which calls the MCP server, and only the script's output reaches the model |
 | `codecached` | The API's Code Mode with the same prompt caching |
-| `selfcode` | **Self-hosted Code Mode**: one `run_python` tool lists every MCP tool as a Python function. The model writes a script, your machine runs it in a locked-down subprocess, and the script reaches the MCP tools only through this test. Works with any tool-calling model, no sandbox fee |
+| `selfcode` | **Self-hosted Code Mode**: one `run_python` tool lists every MCP tool as a Python function. The model writes a script, your machine runs it in a local subprocess, and its tool calls are passed to the MCP server by this script. No sandbox fee. Tested only with Claude models |
 
 1. **The script loads the tools** from the MCP server (`initialize` handshake if the server uses sessions, then `tools/list`).
 2. **The same prompt runs in each mode**, with the same output limit.
@@ -160,11 +160,12 @@ Debug on Haiku first. It is about 20x cheaper than Sonnet. Haiku 5.5 bills promp
 <summary><b>Self-hosted Code Mode: what runs on your machine</b></summary>
 
 - The model's script runs with `python -I` in a temporary folder, with an empty environment, a CPU time limit, a 180-second timeout and (on Linux) a 1 GB memory limit.
-- On macOS it runs under `sandbox-exec` with all network access denied, so tool calls are the only way out. **On Linux there is no network block**: run it in a container or VM if that matters to you.
+- On macOS it runs under `sandbox-exec` with network access denied. **That is the only restriction**: the profile is `(allow default)(deny network*)`, so the script can still read and write your files and start processes. **On Linux and Windows nothing is blocked**, and if `sandbox-exec` is missing it runs unsandboxed.
+- The tool broker forwards any tool name the server offers; there is no allowlist. Tool results can carry prompt injection, which here becomes code running on your machine.
 - Tool calls travel over the subprocess's stdin and stdout to this script, which makes the real MCP call and returns the text.
 - Only what the script prints is returned to the model, cut at 20,000 characters.
 
-This is a test harness, not a security boundary. Don't point `selfcode` at MCP tools that can change or delete things.
+This is a test harness, not a security boundary. Run it in a container or VM, use read-only MCP credentials, and don't point `selfcode` at tools that can change or delete things.
 
 </details>
 
@@ -213,7 +214,7 @@ Average cost per run, USD, Claude Sonnet 5.5, 4,096-token output limit:
   <img src="charts/small-tasks.png" alt="Bar charts for two small tasks on Sonnet. 8-call fan-out with about 1k tokens of data: plain 7.5 cents, cached 6.4, Code Mode 6.5, Code Mode with caching 5.4 cents, 28 percent below plain. 1 call with about 8k tokens: plain 6.5 cents, cached 4.4 cents, 32 percent below plain and the cheapest, Code Mode 6.3, Code Mode with caching 5.2." width="100%">
 </p>
 
-Median input tokens per run on T4 (Haiku, fresh + cached + cache write): plain 22k, Code Mode 36k, Code + cached 45k, self-hosted 18k.
+Median input tokens per run on T4 (Haiku, fresh + cached + cache write): plain 22k, Code Mode 36k, Code + cached 45k, self-hosted 18k. Most API Code Mode runs on T4 hit one tool error and took an extra turn, which inflates their input. On Sonnet, Code Mode billed ~26k input per run against 18–22k for plain, so the API's Code Mode adds roughly 4–8k tokens, not 26k.
 
 ## Test your own MCP server
 
@@ -245,7 +246,7 @@ Pick tasks your agents actually run, include at least one that pulls a lot of da
 
 - The script speaks MCP over **streamable HTTP**, handles JSON and SSE responses, and does the `initialize` handshake, keeping an `Mcp-Session-Id` if the server issues one. Servers without sessions work too.
 - One run uses one server. Run each server's tasks in a separate command.
-- The API's Code Mode here is Claude's programmatic tool calling. Self-hosted Code Mode works with any tool-calling model if you swap the client. Other runtimes (goose, OpenCode, Mastra, Cloudflare's Code Mode SDK and others) implement the pattern differently; their overhead and fees will differ.
+- The API's Code Mode here is Claude's programmatic tool calling. Self-hosted Code Mode should work with any tool-calling model if you swap the client; only Claude was tested. Other runtimes (goose, OpenCode, Mastra, Cloudflare's Code Mode SDK and others) implement the pattern differently; their overhead and fees will differ.
 
 </details>
 
@@ -261,9 +262,12 @@ Pick tasks your agents actually run, include at least one that pulls a lot of da
 - **Rate limits.** During the Sonnet runs, the weather provider behind GlobalPulse returned HTTP 429 (hourly limit). Four runs (3 self-hosted, 1 Code + cached on L10) are marked `upstream_error` and left out of accuracy and cost per correct answer. Self-hosted Code Mode on Sonnet for L10 was not re-run.
 - **Cells not run.** Budget ran out before cached on Haiku L10.
 - **List prices.** Costs are computed from token counts and the prices in `codemode_test.py`. Check them against current pricing. The code-execution container fee ($0.05 per session-hour, 5-minute minimum) is an estimate.
-- **Cold caches.** Cached modes often paid a fresh cache write. Under steady traffic those writes are shared, so cached costs in production would be lower.
-- **Output limit.** v0.1 used 4,096 output tokens, v0.2 used 16,000. Plain runs still hit 16,000 on the largest tasks.
+- **Cold caches.** Code + cached paid a fresh cache write on every run; plain-cached and self-hosted mostly read a warm cache after the first run. Under steady traffic those writes are shared, so cached costs in production would be lower.
+- **Output limit.** v0.1 used 4,096 output tokens, v0.2 used 16,000. The v0.1 empty answers came from that cap: at 16k, plain Sonnet answered L10 correctly. Plain runs still hit 16,000 on the largest tasks.
 - **Grading.** Checks are regexes, re-applied to every v0.2 answer after the runs and checked by hand. Two counts are accepted for one DeepWiki page (43 or 44) depending on whether the page's own title line is counted.
+- **Data sizes are estimates.** ~8k/40k/80k/120k are estimated from result length. Billed input is higher because plain runs resend results every turn (D1 plain billed ~205k input).
+- **Price tiers.** Haiku prompts over 100k tokens are billed at 5x per token (in `codemode_test.py`); this drives the D1 and plain L10 Haiku costs.
+- **Accuracy is a Haiku result.** On Sonnet, plain answered L10 correctly 2 of 2 with a 16k limit. Regexes check final counts and dates, not every per-page or per-year number. v0.1 T2/T4 runs were not graded.
 - **Server truncation.** GlobalPulse cuts results at 50,000 characters, and its markdown format shows only the first 30 days of weather. The weather tasks ask for one year per call in JSON to stay under that cap.
 
 ## Roadmap
@@ -307,7 +311,7 @@ mcp-codemode-cost-test/
 
 ## Contributing
 
-The most valuable contribution is **your break-even point**: run the test against another MCP server and open an issue with the *Break-even report* template. Results from other servers, tool shapes and models are what this repo needs most. See [CONTRIBUTING.md](CONTRIBUTING.md) for code changes. AI coding agents should read [AGENTS.md](AGENTS.md) first.
+The most valuable contribution is **your crossover point**, especially tasks between ~8k and ~40k tokens of tool data: run the test against another MCP server and open an issue with the *Break-even report* template. Results from other servers, tool shapes and models are what this repo needs most. See [CONTRIBUTING.md](CONTRIBUTING.md) for code changes. AI coding agents should read [AGENTS.md](AGENTS.md) first.
 
 Before a pull request, run:
 
