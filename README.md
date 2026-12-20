@@ -43,23 +43,17 @@
 
 ## The short answer
 
-Code Mode pays off when a task pulls far more raw tool data than the answer needs. It also gets the answer right far more often.
+| Raw tool data per task | Cheapest per correct answer | Plain tool calling |
+|---|---|---|
+| ~1k–8k tokens | Prompt caching or self-hosted Code Mode | Close to the others |
+| ~40k–80k tokens | Self-hosted Code Mode, then Code + cached | Up to 6x more per run, often wrong or empty |
+| ~120k tokens (one document) | Self-hosted Code Mode ($0.0012) | No answer in any run ($0.14 each) |
 
-- **Cost.** At ~80k tokens of tool data per task, Code Mode with caching cost **83% less** than plain tool calling on Sonnet ($0.056 vs $0.324 a run). Below ~8k tokens, prompt caching alone was as cheap or cheaper than the API's Code Mode.
-- **Accuracy.** Across all tasks, **every valid Code Mode run was correct (55 of 55)**. Plain tool calling was correct in **7 of 15** Haiku runs, and cached in **9 of 12**. The misses were wrong dates read off long arrays, and answers that never arrived because the model ran out of output tokens working through the data.
-- **Self-hosted Code Mode** (the model writes Python, your machine runs it) gave the **cheapest correct answer at every data size** on Haiku: 3–5x cheaper than the API's Code Mode with caching, with no sandbox fee.
-- **One large document.** On a single ~120k-token DeepWiki page dump, plain and cached Haiku runs spent $0.14 each and never answered. Every Code Mode run answered correctly, self-hosted for **$0.0012**.
+Valid Code Mode runs correct: **55 of 55**. Plain (Haiku): **7 of 15**. Cached (Haiku): **9 of 12**. Full tables in [Results](#results).
 
 <p align="center">
   <img src="charts/cost-vs-data-size.png" alt="Line chart of cost per run against raw tool data per task, Claude Sonnet 5.5. Plain and cached rise from about 6 cents at 8k tokens to 31 to 32 cents at 80k tokens. Code Mode stays near 6 to 7 cents and Code Mode with caching near 5 to 6 cents, 83 percent below plain at 80k tokens." width="100%">
 </p>
-
-What this test measures that token counts on a single task miss:
-
-- **Dollars, not only tokens.** The API's Code Mode adds about 26k input tokens of fixed overhead per run, plus a sandbox fee.
-- **A prompt-caching baseline.** Caching is the cheap fix most teams try first. On small tasks it beat the API's Code Mode outright.
-- **A size sweep.** The same question at 1, 5 and 10 years of data shows where the lines cross: around **8k tokens of tool data per task**.
-- **Cost per correct answer.** A cheap run that returns nothing, or the wrong date, still costs money.
 
 ## Quick start
 
@@ -200,14 +194,7 @@ Claude Sonnet 5.5, 16k output limit:
 | **L10** | 0.3324 (2/2) | 0.0549 (2/2) | rate-limited, see Limits |
 | **D1** | not run | 0.0331 (1/1) | **0.0158** (1/1) |
 
-<details>
-<summary><b>What the failures were</b></summary>
-
-- **Wrong dates (plain and cached).** Five runs got the count right but named the wrong hottest day (5 May, 6 May, or dates in mid-April instead of 4 May). The models said they read the daily arrays by hand. Every Code Mode run computed the dates and got them right.
-- **No answer (`max_tokens`).** Two of three plain Haiku runs on the 10-year task, and all four plain and cached runs on DeepWiki, used up the full 16k output tokens working through the data and stopped before answering. Each still cost $0.10–0.14.
-- **Expensive success.** The one plain Haiku run that answered the 10-year task made an extra tool call, pushed its prompt past 100k tokens into the higher price tier, and cost $0.17.
-
-</details>
+Failure labels in the CSV: `fail` (wrong count or date), `empty` (stopped at `max_tokens`), `upstream_error` (HTTP 429 from the weather provider).
 
 ### v0.1: the size sweep on Sonnet
 
@@ -226,33 +213,7 @@ Average cost per run, USD, Claude Sonnet 5.5, 4,096-token output limit:
   <img src="charts/small-tasks.png" alt="Bar charts for two small tasks on Sonnet. 8-call fan-out with about 1k tokens of data: plain 7.5 cents, cached 6.4, Code Mode 6.5, Code Mode with caching 5.4 cents, 28 percent below plain. 1 call with about 8k tokens: plain 6.5 cents, cached 4.4 cents, 32 percent below plain and the cheapest, Code Mode 6.3, Code Mode with caching 5.2." width="100%">
 </p>
 
-<details>
-<summary><b>What drives the numbers</b></summary>
-
-1. **The API's Code Mode has a fixed cost.** About 26k input tokens per run regardless of task (sandbox instructions and the generated code), plus a container fee of about $0.004. On Haiku that fee alone costs more than all the tokens.
-2. **Self-hosted Code Mode's fixed cost is smaller.** About 6k fresh input tokens plus ~12k cached, and no container fee.
-3. **Code Mode saves on output.** 600–1,900 output tokens per run against 2,000–18,000 for plain, because the model no longer reads and narrates each intermediate result. Output costs 5x more per token than input.
-4. **Caching removes most of the API Code Mode's fixed cost.** Code + cached dropped to about 8k fresh input tokens per run.
-5. **Plain cost scales with the data.** Every result passes through the context, and caching the tool definitions barely helps once results dominate.
-
-</details>
-
-## A rule of thumb
-
-**For agent builders**
-
-1. **Turn on prompt caching first.** It is a configuration change, and it saved 15–32% on small tasks.
-2. **Use Code Mode for anything that filters, counts, ranks or joins.** It was the only approach that was always right, and the gap in cost grows with the data.
-3. **Use Code Mode with caching, not instead of it.** Without caching, the API's Code Mode overhead cancels its savings on small tasks.
-4. **Consider self-hosting the sandbox** if you already run one. It was 3–5x cheaper per correct answer than the API's Code Mode in these runs.
-5. **Track cost per correct answer.** A cheap run that returns nothing, or the wrong date, is the most expensive run you have.
-
-**For MCP server builders**
-
-1. **Return structured JSON on request.** Code can filter JSON; it cannot reliably filter a markdown table.
-2. **Make truncation loud.** If a result is cut, say so at the top, with the filter or page that gets the rest.
-3. **Offer narrow queries.** Date ranges, fields and limits let every mode ask for less in the first place.
-4. **Pass upstream errors through clearly.** When the weather provider rate-limited these runs, the models reported the HTTP 429 honestly instead of guessing, because the error text reached them.
+Median input tokens per run on T4 (Haiku, fresh + cached + cache write): plain 22k, Code Mode 36k, Code + cached 45k, self-hosted 18k.
 
 ## Test your own MCP server
 
@@ -346,7 +307,7 @@ mcp-codemode-cost-test/
 
 ## Contributing
 
-The most valuable contribution is **your break-even point**: run the test against another MCP server and open an issue with the *Break-even report* template. A few more data points from different servers would turn the rule of thumb into something firmer. See [CONTRIBUTING.md](CONTRIBUTING.md) for code changes. AI coding agents should read [AGENTS.md](AGENTS.md) first.
+The most valuable contribution is **your break-even point**: run the test against another MCP server and open an issue with the *Break-even report* template. Results from other servers, tool shapes and models are what this repo needs most. See [CONTRIBUTING.md](CONTRIBUTING.md) for code changes. AI coding agents should read [AGENTS.md](AGENTS.md) first.
 
 Before a pull request, run:
 
