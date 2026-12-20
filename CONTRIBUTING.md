@@ -4,7 +4,7 @@ Thanks for helping. The most useful contributions, in order:
 
 1. **A break-even report.** Run the test against another MCP server and open an issue with the *Break-even report* template. Include tasks with known answers and at least one that pulls a lot of data.
 2. **A new task** for `tasks.json`, with a reference answer fetched directly from the server and `check` regexes that pass on that answer. Note the tool-data size.
-3. **Support for another setup**: session-based MCP servers, other Code Mode runtimes, other model providers. Keep the four modes comparable.
+3. **Support for another setup**: session-based MCP servers, other Code Mode runtimes, other model providers. Keep the five modes comparable.
 
 ## Ground rules
 

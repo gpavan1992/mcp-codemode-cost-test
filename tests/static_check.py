@@ -42,19 +42,21 @@ for tid, t in tasks.items():
         check(c.auto_check(t["reference"], t["check"]) == "pass", f"{tid}: checks do not pass on the reference answer")
         check(c.auto_check("", t["check"]) == "empty", f"{tid}: empty answer not reported as empty")
 
-# 4. results
+# 4. results (two schemas: v0.1 hand-assembled, v0.2 written by the script)
 import glob
 rows = []
 for path in sorted(glob.glob(os.path.join(ROOT, "results", "*.csv"))):
-    rows += list(csv.DictReader(open(path)))
-need = {"model", "task", "mode", "rep", "cost_usd", "input_tokens", "output_tokens",
-        "cache_read_tokens", "tool_calls", "tool_errors", "answer"}
-check(need <= set(rows[0]), f"results CSV missing columns: {need - set(rows[0])}")
-for r in rows:
-    check(r["mode"] in c.MODES, f"unknown mode {r['mode']}")
-    check(r["task"] in tasks, f"unknown task {r['task']}")
-    check(0 < float(r["cost_usd"]) < 1, f"odd cost {r['cost_usd']}")
-    check(r["answer"] in {"correct", "empty", "wrong", "fail", "pass", "manual", "not_checked"}, f"odd answer label {r['answer']}")
+    rs = list(csv.DictReader(open(path)))
+    check(rs, f"{os.path.basename(path)} is empty")
+    for r in rs:
+        cost = float(r.get("cost_usd") or r.get("cost"))
+        label = r.get("answer") or r.get("check")
+        check(r["mode"] in c.MODES, f"{os.path.basename(path)}: unknown mode {r['mode']}")
+        check(r["task"] in tasks, f"{os.path.basename(path)}: unknown task {r['task']}")
+        check(0 < cost < 1, f"{os.path.basename(path)}: odd cost {cost}")
+        check(label in {"correct", "empty", "wrong", "not_checked", "pass", "fail", "manual", "upstream_error"},
+              f"{os.path.basename(path)}: odd answer label {label}")
+    rows += rs
 
 # 5. secrets
 key_pattern = re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}")

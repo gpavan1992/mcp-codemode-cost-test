@@ -45,3 +45,35 @@ ax.set_title("Code Mode stays flat at about $0.06 a run; plain tool calling grow
 fig.text(0.01, 0.01, "Raw weather data fetched per task, one MCP call per year. 1 year = 2 runs per mode; 5 and 10 years = 1 run per mode.", color=SOFT, fontsize=9)
 fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig("charts/cost-vs-data-size.png", dpi=160); plt.close(fig)
 print("charts written")
+
+# 3. v0.2: cost per correct answer, Haiku 5.5, 5 runs per mode (failed and empty runs still cost money)
+v2 = [r for r in csv.DictReader(open("results/2026-12-20-v02-runs.csv")) if r["model"] == "haiku"]
+MODES2 = ["plain", "cached", "code", "codecached", "selfcode"]
+LABEL2 = {**LABEL, "code": "Code Mode (API sandbox)", "codecached": "Code Mode + cached", "selfcode": "Self-hosted Code Mode"}
+TASKS2 = [("T4", "1 year\n~8k tokens"), ("L5", "5 years\n~40k tokens"), ("L10", "10 years\n~80k tokens")]
+SHADE = {"plain": "#B9B8AE", "cached": "#D6D5CD", "code": "#8FB1E8", "codecached": "#5B8FE0", "selfcode": BLUE}
+fig, ax = plt.subplots(figsize=(12, 5.2))
+w = 0.16
+for mi, m in enumerate(MODES2):
+    for ti, (t, _) in enumerate(TASKS2):
+        rs = [r for r in v2 if r["task"] == t and r["mode"] == m and r["check"] != "upstream_error"]
+        ok = sum(r["check"] == "pass" for r in rs)
+        x = ti + (mi - 2) * w
+        if not rs:
+            ax.text(x, 0.00062, "not run", ha="center", fontsize=8, rotation=90, color=SOFT)
+            continue
+        cpc = sum(float(r["cost"]) for r in rs) / ok
+        ax.bar(x, cpc, w * 0.92, color=SHADE[m], label=LABEL2[m] if ti == 0 else None)
+        ax.text(x, cpc * 1.12, f"${cpc:.4f}" if cpc < 0.1 else f"${cpc:.2f}", ha="center", fontsize=8.5, rotation=90,
+                color=INK if m == "selfcode" else SOFT)
+        ax.text(x, 0.00062, f"{ok}/{len(rs)}", ha="center", fontsize=8, color="white" if m in ("code", "codecached", "selfcode") else INK,
+                fontweight="bold" if ok < len(rs) else "normal")
+ax.set_yscale("log"); ax.set_ylim(0.0005, 1.5)
+ax.set_xticks(range(3), [l for _, l in TASKS2]); ax.set_ylabel("USD per correct answer (log scale)")
+ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"${v:g}"))
+ax.legend(frameon=False, ncol=5, loc="upper left", fontsize=9)
+ax.set_title("Self-hosted Code Mode gave the cheapest correct answer at every size; plain got costlier and less reliable", loc="left", fontsize=13)
+fig.text(0.01, 0.01, "Claude Haiku 5.5, 5 runs per mode (3 for plain at 10 years), 16k output limit. Numbers under bars: correct answers / runs. "
+         "Cost per correct answer = all spend on that cell / correct answers.", color=SOFT, fontsize=9)
+fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig("charts/cost-per-correct-answer.png", dpi=160); plt.close(fig)
+print("v0.2 chart written")
